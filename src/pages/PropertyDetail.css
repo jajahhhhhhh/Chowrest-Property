@@ -103,6 +103,8 @@
   color: var(--text-muted);
   line-height: 1.75;
   margin: 0;
+  /* Descriptions are plain text; keep the paragraph breaks they were written with. */
+  white-space: pre-line;
 }
 
 .detail-amenities { display: flex; flex-wrap: wrap; gap: 10px; }
