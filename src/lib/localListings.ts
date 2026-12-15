@@ -2,10 +2,9 @@ import type { Property } from '@/types'
 
 // Listings published from this repo rather than from Airtable.
 //
-// These are real, live listings — unlike DEMO_PROPERTIES, which only stands in
-// when the Airtable fetch fails. A local listing shows on /listings either way,
-// and keeps a readable URL (/listings/the-sun-pool-villa) instead of an
-// Airtable record id.
+// These are real, live listings. A local listing shows on /listings whether or
+// not the Airtable fetch succeeds, and keeps a readable URL
+// (/listings/the-sun-pool-villa) instead of an Airtable record id.
 //
 // Images are imported rather than written as paths so that Vite hashes them and
 // prefixes the `base` from vite.config.ts ('/Chowrest-Property/'). A bare
@@ -107,7 +106,7 @@ const THE_SUN_POOL_VILLA: Property = {
 
 export const LOCAL_LISTINGS: Property[] = [THE_SUN_POOL_VILLA]
 
-/** A local listing wins over a record with the same id from Airtable or demo data. */
+/** A local listing wins over a record with the same id from Airtable. */
 export function withLocalListings(properties: Property[]): Property[] {
   const localIds = new Set(LOCAL_LISTINGS.map(p => p.id))
   return [...LOCAL_LISTINGS, ...properties.filter(p => !localIds.has(p.id))]
