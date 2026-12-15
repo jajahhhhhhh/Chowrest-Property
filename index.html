@@ -274,7 +274,7 @@ footer { padding: 60px 0 50px; border-top: 1px solid var(--border); }
 </footer>
 
 <script type="module" src="airtable.js"></script>
-<script>
+<script type="module">
 const io = new IntersectionObserver((entries) => {
   entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
 }, { threshold: 0.12, rootMargin: '0px 0px -50px 0px' });
@@ -283,10 +283,11 @@ document.querySelectorAll('.reveal').forEach(el => io.observe(el));
 (async function loadFeatured() {
   const grid = document.getElementById('featured-grid');
   try {
-    const all = await fetchProperties({
+    let all = await fetchProperties({
       filterByFormula: "{Status}='Live'",
       maxRecords: 3,
     });
+    all = all.slice(0, 3);
     if (!all.length) {
       grid.innerHTML = '<div class="featured-empty">No live properties yet. Add one in Airtable to see it here.</div>';
       return;

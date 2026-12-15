@@ -8,6 +8,8 @@
 //  then change the `token:` value below. That's the only place to update.
 // ============================================================================
 
+import { localListingCards } from './src/lib/localListings';
+
 window.CHOWTO_AIRTABLE = {
   token: 'pat7KC0O4W0RkHIzG.fcc271c560b8bb892dcac95dc7f616bfa79361d2c1eebda22e16f2d4c892437b',
   baseId: 'appXNSycaCsR18AIO',
@@ -35,17 +37,25 @@ window.fetchProperties = async function (options) {
     'https://api.airtable.com/v0/' + cfg.baseId + '/' + cfg.tableId +
     (params.toString() ? '?' + params.toString() : '');
 
-  const res = await fetch(url, {
-    headers: { Authorization: 'Bearer ' + cfg.token },
-  });
+  let res;
+  try {
+    res = await fetch(url, {
+      headers: { Authorization: 'Bearer ' + cfg.token },
+    });
+  } catch (err) {
+    // Airtable unreachable — still show the listings this repo publishes.
+    console.error('Airtable request failed:', err);
+    return withLocalListings([]);
+  }
 
   if (!res.ok) {
     const txt = await res.text();
-    throw new Error('Airtable error (' + res.status + '): ' + txt);
+    console.error('Airtable error (' + res.status + '): ' + txt);
+    return withLocalListings([]);
   }
 
   const data = await res.json();
-  return data.records.map(r => ({
+  return withLocalListings(data.records.map(r => ({
     id: r.id,
     slug: r.fields['ID'],
     name: r.fields['Property Name'],
@@ -66,8 +76,20 @@ window.fetchProperties = async function (options) {
     pageUrl: r.fields['Page URL'],
     lat: r.fields['Latitude'],
     lng: r.fields['Longitude'],
-  }));
+  })));
 };
+
+// Listings published from this repo (src/lib/localListings.ts) sit alongside the
+// Airtable records, so they render whether or not Airtable has a record for them
+// and whether or not Airtable answers at all. A local listing wins on slug.
+//
+// Note: a filterByFormula is applied by Airtable, so it does not filter these.
+// A page that lists one category only should filter the returned records itself.
+function withLocalListings(records) {
+  const local = localListingCards();
+  const slugs = new Set(local.map(l => l.slug));
+  return local.concat(records.filter(r => !slugs.has(r.slug)));
+}
 
 // ----------------------------------------------------------------------------
 //  Price formatters

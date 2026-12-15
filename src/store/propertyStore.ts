@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { supabase } from '@/lib/supabase'
 import { DEMO_PROPERTIES } from '@/lib/demoData'
 import { fetchPropertiesFromAirtable, createPropertyInAirtable } from '@/lib/airtable'
+import { withLocalListings, findLocalListing } from '@/lib/localListings'
 import type { Property, PropertyFilters, PropertyFormData } from '@/types'
 
 interface PropertyState {
@@ -43,12 +44,12 @@ export const usePropertyStore = create<PropertyState>((set, get) => ({
   fetchProperties: async () => {
     set({ loading: true, error: null })
     try {
-      // Primary source: Airtable
+      // Primary source: Airtable, with the listings published from this repo.
       const properties = await fetchPropertiesFromAirtable()
-      set({ properties })
+      set({ properties: withLocalListings(properties) })
     } catch {
-      // Fallback to demo data
-      set({ properties: DEMO_PROPERTIES })
+      // Fallback to demo data. Local listings show either way.
+      set({ properties: withLocalListings(DEMO_PROPERTIES) })
     } finally {
       set({ loading: false })
     }
@@ -70,6 +71,15 @@ export const usePropertyStore = create<PropertyState>((set, get) => ({
 
   fetchById: async (id: string) => {
     set({ loading: true })
+
+    // A local listing resolves without waiting on Airtable, and still resolves
+    // when Airtable is unreachable.
+    const local = findLocalListing(id)
+    if (local) {
+      set({ current: local, loading: false })
+      return
+    }
+
     try {
       const properties = await fetchPropertiesFromAirtable()
       const property = properties.find(p => p.id === id) ?? null
