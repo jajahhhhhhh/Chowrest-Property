@@ -1,4 +1,5 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { useEffect } from 'react'
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { useAuthStore } from '@/store/authStore'
 import Home from '@/pages/Home'
 import Auth from '@/pages/Auth'
@@ -14,9 +15,26 @@ function AgentRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>
 }
 
+// index.html carries a static landing page above the React root. It belongs to "/"
+// only: on every other route it is hidden (see the .app-route rule in index.html),
+// otherwise a listing renders underneath a full landing page and its footer.
+function LandingVisibility() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    const root = document.documentElement
+    const hide = pathname !== '/'
+    if (root.classList.contains('app-route') !== hide) {
+      root.classList.toggle('app-route', hide)
+      window.scrollTo(0, 0)
+    }
+  }, [pathname])
+  return null
+}
+
 export default function App() {
   return (
     <BrowserRouter basename={import.meta.env.BASE_URL}>
+      <LandingVisibility />
       <Routes>
         <Route path="/"             element={<Home />} />
         <Route path="/auth"         element={<Auth />} />
