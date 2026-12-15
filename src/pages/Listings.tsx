@@ -22,6 +22,9 @@ const STATUSES: { value: PropertyStatus | ''; label: string }[] = [
 
 const BEDS = ['', '1', '2', '3', '4', '5']
 
+// Filters that are read from the URL on arrival.
+const URL_FILTERS = ['search', 'type', 'status']
+
 export default function Listings() {
   const [searchParams, setSearchParams] = useSearchParams()
   const { fetchProperties, loading, filters, setFilters, getFiltered } = usePropertyStore()
@@ -31,16 +34,29 @@ export default function Listings() {
     // Sync URL params to filters
     const search = searchParams.get('search') ?? ''
     const type = (searchParams.get('type') ?? '') as PropertyType | ''
-    if (search || type) setFilters({ search, type })
+    // The site nav links here as ?status=for_rent (Rent) and ?status=for_sale (Buy).
+    const wanted = searchParams.get('status') ?? ''
+    const status = (STATUSES.some(s => s.value === wanted) ? wanted : '') as PropertyStatus | ''
+    if (search || type || status) setFilters({ search, type, status })
   }, []) // eslint-disable-line
 
   const results = getFiltered()
 
   const updateFilter = (key: string, value: string) => {
     setFilters({ [key]: value })
-    if (key === 'search') {
-      setSearchParams(value ? { search: value } : {})
+    // Keep the filters that can arrive in the URL in step with it, so a reload or a
+    // shared link shows what is on screen. Changing one must not drop the others.
+    if (URL_FILTERS.includes(key)) {
+      const next = new URLSearchParams(searchParams)
+      if (value) next.set(key, value)
+      else next.delete(key)
+      setSearchParams(next, { replace: true })
     }
+  }
+
+  const resetFilters = () => {
+    setFilters({ search: '', type: '', status: '', minPrice: '', maxPrice: '', bedrooms: '', city: '' })
+    setSearchParams({}, { replace: true })
   }
 
   return (
@@ -132,7 +148,7 @@ export default function Listings() {
 
               <button
                 className="filter-reset"
-                onClick={() => setFilters({ search: '', type: '', status: '', minPrice: '', maxPrice: '', bedrooms: '', city: '' })}
+                onClick={resetFilters}
               >
                 Reset Filters
               </button>
