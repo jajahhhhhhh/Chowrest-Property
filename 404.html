@@ -146,19 +146,34 @@ footer { padding: 60px 0 50px; border-top: 1px solid var(--border); }
   .path-title { font-size: 26px; }
   .path-arrow { width: 38px; height: 38px; }
 }
+
+/* The landing sections below are static HTML and the React app mounts after them.
+   On an app route (/listings, /listings/:id, /auth, ...) only the nav and the route's
+   own page show. The class is set before first paint by the script below and kept in
+   step on client-side navigation by <LandingVisibility> in src/App.tsx. */
+.app-route body > section,
+.app-route body > footer { display: none; }
 </style>
-  <script type="module" crossorigin src="/Chowrest-Property/assets/index-BLY66Fk_.js"></script>
+<script>
+(function () {
+  var base = '/Chowrest-Property/';
+  var path = location.pathname;
+  var rest = path.indexOf(base) === 0 ? path.slice(base.length) : path.replace(/^\//, '');
+  if (rest !== '' && rest !== 'index.html') document.documentElement.classList.add('app-route');
+})();
+</script>
+  <script type="module" crossorigin src="/Chowrest-Property/assets/index-DjF2Lj6x.js"></script>
   <link rel="stylesheet" crossorigin href="/Chowrest-Property/assets/index-D9EgJQqk.css">
 </head>
 <body>
 
 <nav class="site-nav">
   <div class="nav-inner">
-    <a href="index.html" class="logo">chow<em>to</em></a>
+    <a href="/Chowrest-Property/" class="logo">chow<em>to</em></a>
     <div class="nav-links">
       <a href="#">Rent</a>
       <a href="villas-for-sale.html">Buy</a>
-      <a href="#about">About</a>
+      <a href="/Chowrest-Property/#about">About</a>
     </div>
     <button class="lang-switch" aria-label="Switch language">
       EN
