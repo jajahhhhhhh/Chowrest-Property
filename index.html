@@ -147,8 +147,8 @@ footer { padding: 60px 0 50px; border-top: 1px solid var(--border); }
   .path-arrow { width: 38px; height: 38px; }
 }
 </style>
-  <script type="module" crossorigin src="/Chowrest-Property/assets/index-D4df4rPp.js"></script>
-  <link rel="stylesheet" crossorigin href="/Chowrest-Property/assets/index-5CAYQPpV.css">
+  <script type="module" crossorigin src="/Chowrest-Property/assets/index-BLY66Fk_.js"></script>
+  <link rel="stylesheet" crossorigin href="/Chowrest-Property/assets/index-D9EgJQqk.css">
 </head>
 <body>
 
@@ -275,44 +275,6 @@ footer { padding: 60px 0 50px; border-top: 1px solid var(--border); }
   </div>
 </footer>
 
-<script>
-const io = new IntersectionObserver((entries) => {
-  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
-}, { threshold: 0.12, rootMargin: '0px 0px -50px 0px' });
-document.querySelectorAll('.reveal').forEach(el => io.observe(el));
-
-(async function loadFeatured() {
-  const grid = document.getElementById('featured-grid');
-  try {
-    const all = await fetchProperties({
-      filterByFormula: "{Status}='Live'",
-      maxRecords: 3,
-    });
-    if (!all.length) {
-      grid.innerHTML = '<div class="featured-empty">No live properties yet. Add one in Airtable to see it here.</div>';
-      return;
-    }
-    grid.innerHTML = all.map(v => `
-      <a href="${escapeHTML(v.pageUrl) || '#'}" class="property-card">
-        <div class="property-photo"><img src="${escapeHTML(v.coverPhotoUrl) || ''}" alt="${escapeHTML(v.name)}"></div>
-        <div class="property-top">
-          <span class="badge">${escapeHTML(v.category || '')}</span>
-          <span>${escapeHTML(v.location || '')}</span>
-        </div>
-        <div class="property-name">${escapeHTML(v.name)}</div>
-        <div class="property-price">${formatPriceHTML(v.price, v.priceUnit)}</div>
-        <div class="property-specs">${escapeHTML(formatSpecs(v))}</div>
-      </a>
-    `).join('');
-    grid.querySelectorAll('.property-card').forEach((el, i) => {
-      setTimeout(() => el.classList.add('in'), 80 * i);
-    });
-  } catch (err) {
-    console.error(err);
-    grid.innerHTML = '<div class="featured-error">Couldn\'t load from Airtable: ' + escapeHTML(err.message) + '</div>';
-  }
-})();
-</script>
 
   <div id="root"></div>
 </body>
