@@ -1,8 +1,7 @@
 import { create } from 'zustand'
 import { supabase } from '@/lib/supabase'
-import { DEMO_PROPERTIES } from '@/lib/demoData'
 import { fetchPropertiesFromAirtable, createPropertyInAirtable } from '@/lib/airtable'
-import { withLocalListings, findLocalListing } from '@/lib/localListings'
+import { LOCAL_LISTINGS, withLocalListings, findLocalListing } from '@/lib/localListings'
 import type { Property, PropertyFilters, PropertyFormData } from '@/types'
 
 interface PropertyState {
@@ -48,8 +47,9 @@ export const usePropertyStore = create<PropertyState>((set, get) => ({
       const properties = await fetchPropertiesFromAirtable()
       set({ properties: withLocalListings(properties) })
     } catch {
-      // Fallback to demo data. Local listings show either way.
-      set({ properties: withLocalListings(DEMO_PROPERTIES) })
+      // Airtable unreachable: show the listings this repo publishes and nothing
+      // else. Sample properties must never stand in for real ones on the site.
+      set({ properties: withLocalListings([]) })
     } finally {
       set({ loading: false })
     }
@@ -65,7 +65,9 @@ export const usePropertyStore = create<PropertyState>((set, get) => ({
         .slice(0, 6)
       set({ featured })
     } catch {
-      set({ featured: DEMO_PROPERTIES.filter(p => p.featured) })
+      // Without Airtable there is nothing to rank, so feature the real listings
+      // this repo publishes rather than leave the section empty.
+      set({ featured: LOCAL_LISTINGS })
     }
   },
 
@@ -85,25 +87,16 @@ export const usePropertyStore = create<PropertyState>((set, get) => ({
       const property = properties.find(p => p.id === id) ?? null
       set({ current: property })
     } catch {
-      const demo = DEMO_PROPERTIES.find(p => p.id === id) ?? null
-      set({ current: demo })
+      set({ current: null })
     } finally {
       set({ loading: false })
     }
   },
 
-  fetchByAgent: async (agentId: string) => {
-    set({ loading: true })
-    try {
-      // For now, agents can only see demo properties
-      // In production, you'd query a separate agent_listings table in Airtable
-      const agentListings = DEMO_PROPERTIES.filter(p => p.agent_id === agentId)
-      set({ properties: agentListings })
-    } catch {
-      set({ properties: DEMO_PROPERTIES })
-    } finally {
-      set({ loading: false })
-    }
+  fetchByAgent: async (_agentId: string) => {
+    // Nothing records which listings belong to which agent yet (that would be a
+    // separate agent_listings table), so an agent's own list is empty.
+    set({ properties: [], loading: false })
   },
 
   createProperty: async (formData, _agentId) => {
