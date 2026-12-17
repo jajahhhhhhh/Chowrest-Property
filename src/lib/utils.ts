@@ -1,4 +1,5 @@
-export function formatPrice(price: number, status?: string): string {
+export function formatPrice(price: number | null, status?: string): string {
+  if (price == null) return 'Price on request'
   if (status === 'for_rent' || status === 'rented') {
     return `฿${price.toLocaleString()}/mo`
   }
@@ -24,6 +25,7 @@ export function typeLabel(type: string): string {
     house: 'House',
     condo: 'Condo',
     villa: 'Villa',
+    townhouse: 'Townhouse',
     land: 'Land',
     commercial: 'Commercial',
   }

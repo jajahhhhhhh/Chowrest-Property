@@ -1,46 +1,33 @@
 import { useEffect, useState } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, useSearchParams, Link } from 'react-router-dom'
 import { usePropertyStore } from '@/store/propertyStore'
-import { supabase } from '@/lib/supabase'
-import { formatPrice, statusLabel, typeLabel } from '@/lib/utils'
+import { typeLabel } from '@/lib/utils'
+import { dealFor, dealLabel, headline, photo, priceNotes, whatsappLink } from '@/lib/listing'
 import './PropertyDetail.css'
 
 export default function PropertyDetail() {
   const { id } = useParams<{ id: string }>()
-  const { current, fetchById, loading } = usePropertyStore()
+  const [searchParams] = useSearchParams()
+  const { current, fetchById, loading, error } = usePropertyStore()
   const [activeImg, setActiveImg] = useState(0)
-  const [inquiryName, setInquiryName] = useState('')
-  const [inquiryEmail, setInquiryEmail] = useState('')
-  const [inquiryPhone, setInquiryPhone] = useState('')
-  const [inquiryMsg, setInquiryMsg] = useState('')
-  const [sent, setSent] = useState(false)
-  const [sending, setSending] = useState(false)
 
   useEffect(() => {
     if (id) fetchById(id)
     setActiveImg(0)
   }, [id, fetchById])
 
-  const submitInquiry = async () => {
-    if (!inquiryName || !inquiryEmail || !current) return
-    setSending(true)
-    try {
-      await supabase.from('leads').insert({
-        property_id: current.id,
-        agent_id: current.agent_id,
-        buyer_name: inquiryName,
-        buyer_email: inquiryEmail,
-        buyer_phone: inquiryPhone,
-        message: inquiryMsg,
-      })
-    } catch { /* demo mode — no-op */ }
-    setSent(true)
-    setSending(false)
-  }
-
   if (loading) return (
     <div className="detail-loading">
       <div className="detail-skeleton" />
+    </div>
+  )
+
+  // The list could not be read, so whether this listing exists is not known.
+  if (!current && error) return (
+    <div className="detail-notfound container">
+      <h2>This listing can't be loaded right now</h2>
+      <p>{error}</p>
+      <Link to="/listings" className="btn btn--primary">Back to Listings</Link>
     </div>
   )
 
@@ -51,15 +38,18 @@ export default function PropertyDetail() {
     </div>
   )
 
+  // A card on the Rent page links here with ?deal=rent, so a listing that is
+  // also for sale opens on the side the visitor was looking at.
+  const deal = dealFor(current, searchParams.get('deal'))
+  const price = headline(current, deal)
+  const notes = priceNotes(current, deal)
+  const hero = current.images[Math.min(activeImg, current.images.length - 1)]
+
   return (
     <div className="detail-page">
       {/* Gallery */}
       <div className="detail-gallery">
-        <img
-          src={current.images[activeImg] ?? 'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=1200&q=80'}
-          alt={current.title}
-          className="detail-gallery__main"
-        />
+        {hero && <img src={photo(hero, 1400)} alt={current.title} className="detail-gallery__main" />}
         {current.images.length > 1 && (
           <div className="detail-gallery__thumbs">
             {current.images.map((img, i) => (
@@ -68,7 +58,7 @@ export default function PropertyDetail() {
                 className={`detail-gallery__thumb ${i === activeImg ? 'detail-gallery__thumb--active' : ''}`}
                 onClick={() => setActiveImg(i)}
               >
-                <img src={img} alt={`View ${i + 1}`} />
+                <img src={photo(img, 600)} alt={`View ${i + 1}`} loading="lazy" />
               </button>
             ))}
           </div>
@@ -80,7 +70,7 @@ export default function PropertyDetail() {
           {/* Main info */}
           <div className="detail-main">
             <div className="detail-badges">
-              <span className={`prop-card__badge prop-card__badge--${current.status}`}>{statusLabel(current.status)}</span>
+              <span className={`prop-card__badge prop-card__badge--${deal === 'rent' ? 'for_rent' : 'for_sale'}`}>{dealLabel(current, deal)}</span>
               <span className="prop-card__badge prop-card__badge--type">{typeLabel(current.type)}</span>
             </div>
 
@@ -90,7 +80,10 @@ export default function PropertyDetail() {
               📍 {[current.address, current.city, current.province, current.country].filter(Boolean).join(', ')}
             </p>
 
-            <div className="detail-price">{formatPrice(current.price, current.status)}</div>
+            <div className="detail-price">
+              {price ?? 'Price on request'}
+              {notes.length > 0 && <span className="detail-price__note">{notes.join(' · ')}</span>}
+            </div>
 
             {/* Specs */}
             <div className="detail-specs">
@@ -125,6 +118,17 @@ export default function PropertyDetail() {
               </div>
             )}
 
+            {/* Facts the PMS records beyond the description */}
+            {(current.pets_allowed != null || current.utilities_note) && (
+              <div className="detail-section">
+                <h2 className="detail-section__title">Good to know</h2>
+                <ul className="detail-facts">
+                  {current.pets_allowed != null && <li>Pets: {current.pets_allowed ? 'allowed' : 'not allowed'}</li>}
+                  {current.utilities_note && <li>{current.utilities_note}</li>}
+                </ul>
+              </div>
+            )}
+
             {/* Amenities */}
             {current.amenities.length > 0 && (
               <div className="detail-section">
@@ -138,36 +142,21 @@ export default function PropertyDetail() {
             )}
           </div>
 
-          {/* Inquiry form */}
+          {/* Enquiry: a WhatsApp chat about this listing */}
           <aside className="detail-sidebar">
             <div className="inquiry-card">
-              <h3 className="inquiry-card__title">Enquire About This Property</h3>
-              {sent ? (
-                <div className="inquiry-success">
-                  <span>✓</span>
-                  <p>Your enquiry has been sent! An agent will contact you shortly.</p>
-                </div>
-              ) : (
-                <div className="inquiry-form">
-                  <input className="inquiry-input" placeholder="Your name *" value={inquiryName} onChange={e => setInquiryName(e.target.value)} />
-                  <input className="inquiry-input" placeholder="Email address *" type="email" value={inquiryEmail} onChange={e => setInquiryEmail(e.target.value)} />
-                  <input className="inquiry-input" placeholder="Phone number" value={inquiryPhone} onChange={e => setInquiryPhone(e.target.value)} />
-                  <textarea
-                    className="inquiry-textarea"
-                    placeholder={`I'm interested in ${current.title}…`}
-                    rows={4}
-                    value={inquiryMsg}
-                    onChange={e => setInquiryMsg(e.target.value)}
-                  />
-                  <button
-                    className="btn btn--primary inquiry-submit"
-                    onClick={submitInquiry}
-                    disabled={sending || !inquiryName || !inquiryEmail}
-                  >
-                    {sending ? 'Sending…' : 'Send Enquiry'}
-                  </button>
-                </div>
-              )}
+              <h3 className="inquiry-card__title">Ask About This Property</h3>
+              <p className="inquiry-card__text">
+                Message us on WhatsApp for availability, a viewing or anything the listing does not say.
+              </p>
+              <a
+                className="btn btn--primary inquiry-submit"
+                href={whatsappLink(current, window.location.origin + window.location.pathname)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Chat on WhatsApp
+              </a>
             </div>
           </aside>
         </div>
