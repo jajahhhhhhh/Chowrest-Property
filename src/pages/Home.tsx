@@ -4,13 +4,6 @@ import { usePropertyStore } from '@/store/propertyStore'
 import { PropertyCard } from '@/components/PropertyCard'
 import './Home.css'
 
-const STATS = [
-  { num: '340+', label: 'Active Listings' },
-  { num: '12', label: 'Expert Agents' },
-  { num: '฿2.4B', label: 'Properties Sold' },
-  { num: '98%', label: 'Client Satisfaction' },
-]
-
 const PROPERTY_TYPES = [
   { type: 'villa', label: 'Villas', icon: '🏖️' },
   { type: 'condo', label: 'Condos', icon: '🏙️' },
@@ -45,20 +38,6 @@ export default function Home() {
           </div>
         </div>
         <div className="hero__scroll">scroll ↓</div>
-      </section>
-
-      {/* Stats */}
-      <section className="stats-bar">
-        <div className="container">
-          <div className="stats-bar__grid">
-            {STATS.map(s => (
-              <div key={s.label} className="stats-bar__item">
-                <strong>{s.num}</strong>
-                <span>{s.label}</span>
-              </div>
-            ))}
-          </div>
-        </div>
       </section>
 
       {/* Search quick bar */}
