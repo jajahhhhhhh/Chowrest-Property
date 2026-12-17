@@ -10,6 +10,7 @@ const TYPES: { value: PropertyType | ''; label: string }[] = [
   { value: 'villa', label: 'Villa' },
   { value: 'condo', label: 'Condo' },
   { value: 'house', label: 'House' },
+  { value: 'townhouse', label: 'Townhouse' },
   { value: 'land', label: 'Land' },
   { value: 'commercial', label: 'Commercial' },
 ]
@@ -20,27 +21,54 @@ const STATUSES: { value: PropertyStatus | ''; label: string }[] = [
   { value: 'for_rent', label: 'For Rent' },
 ]
 
+const STAYS: { value: string; label: string }[] = [
+  { value: '', label: 'Any length' },
+  { value: 'nightly', label: 'Holiday stays (nightly)' },
+]
+
 const BEDS = ['', '1', '2', '3', '4', '5']
+
+// Filters that are read from the URL on arrival.
+const URL_FILTERS = ['search', 'type', 'status', 'stay']
 
 export default function Listings() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const { fetchProperties, loading, filters, setFilters, getFiltered } = usePropertyStore()
+  const { fetchProperties, loading, error, filters, setFilters, getFiltered } = usePropertyStore()
 
   useEffect(() => {
     fetchProperties()
     // Sync URL params to filters
     const search = searchParams.get('search') ?? ''
     const type = (searchParams.get('type') ?? '') as PropertyType | ''
-    if (search || type) setFilters({ search, type })
+    // The site nav links here as ?status=for_rent (Rent) and ?status=for_sale (Buy).
+    const wanted = searchParams.get('status') ?? ''
+    const status = (STATUSES.some(s => s.value === wanted) ? wanted : '') as PropertyStatus | ''
+    // The landing page's "Holiday stays" card links here with &stay=nightly.
+    const stay = searchParams.get('stay') === 'nightly' ? 'nightly' : ''
+    if (search || type || status || stay) setFilters({ search, type, status, stay })
   }, []) // eslint-disable-line
 
   const results = getFiltered()
+  const stay = filters.stay === 'nightly' ? 'nightly' as const : undefined
+  // On the Rent and Buy views each card shows that side of its listing; a
+  // holiday stay is always the rent side.
+  const deal = stay || filters.status === 'for_rent' ? 'rent' : filters.status === 'for_sale' ? 'sale' : undefined
 
   const updateFilter = (key: string, value: string) => {
     setFilters({ [key]: value })
-    if (key === 'search') {
-      setSearchParams(value ? { search: value } : {})
+    // Keep the filters that can arrive in the URL in step with it, so a reload or a
+    // shared link shows what is on screen. Changing one must not drop the others.
+    if (URL_FILTERS.includes(key)) {
+      const next = new URLSearchParams(searchParams)
+      if (value) next.set(key, value)
+      else next.delete(key)
+      setSearchParams(next, { replace: true })
     }
+  }
+
+  const resetFilters = () => {
+    setFilters({ search: '', type: '', status: '', stay: '', minPrice: '', maxPrice: '', bedrooms: '', city: '' })
+    setSearchParams({}, { replace: true })
   }
 
   return (
@@ -48,7 +76,7 @@ export default function Listings() {
       <div className="listings-hero">
         <div className="container">
           <h1 className="listings-hero__title">Property Listings</h1>
-          <p className="listings-hero__sub">{results.length} properties found</p>
+          <p className="listings-hero__sub">{loading ? 'Loading…' : `${results.length} ${results.length === 1 ? 'property' : 'properties'} found`}</p>
         </div>
       </div>
 
@@ -80,6 +108,13 @@ export default function Listings() {
                 <label>Status</label>
                 <select className="filter-select" value={filters.status} onChange={e => updateFilter('status', e.target.value)}>
                   {STATUSES.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
+                </select>
+              </div>
+
+              <div className="filter-group">
+                <label>Stay</label>
+                <select className="filter-select" value={filters.stay} onChange={e => updateFilter('stay', e.target.value)}>
+                  {STAYS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
                 </select>
               </div>
 
@@ -132,7 +167,7 @@ export default function Listings() {
 
               <button
                 className="filter-reset"
-                onClick={() => setFilters({ search: '', type: '', status: '', minPrice: '', maxPrice: '', bedrooms: '', city: '' })}
+                onClick={resetFilters}
               >
                 Reset Filters
               </button>
@@ -141,6 +176,7 @@ export default function Listings() {
 
           {/* Results grid */}
           <main className="listings-results">
+            {error && !loading && <p className="listings-notice" role="status">{error}</p>}
             {loading ? (
               <div className="listings-grid">
                 {[1,2,3,4,5,6].map(i => <div key={i} className="skeleton-card" style={{ height: 360 }} />)}
@@ -153,7 +189,7 @@ export default function Listings() {
               </div>
             ) : (
               <div className="listings-grid">
-                {results.map(p => <PropertyCard key={p.id} property={p} />)}
+                {results.map(p => <PropertyCard key={p.id} property={p} deal={deal} stay={stay} />)}
               </div>
             )}
           </main>

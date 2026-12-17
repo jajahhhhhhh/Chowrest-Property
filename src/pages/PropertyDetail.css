@@ -28,12 +28,19 @@
 .detail-gallery__thumbs {
   position: absolute;
   bottom: 16px;
-  left: 50%;
-  transform: translateX(-50%);
+  left: 16px;
+  right: 16px;
   display: flex;
   gap: 8px;
+  /* A listing can have dozens of photos: the strip scrolls rather than run off
+     both edges, and stays centred while it fits. */
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
+.detail-gallery__thumb:first-child { margin-left: auto; }
+.detail-gallery__thumb:last-child { margin-right: auto; }
 .detail-gallery__thumb {
+  flex: 0 0 auto;
   width: 68px;
   height: 48px;
   border-radius: 6px;
@@ -68,6 +75,22 @@
   font-size: 2.2rem;
   color: var(--gold);
   margin-bottom: 28px;
+}
+
+.detail-price__note {
+  display: block;
+  margin-top: 6px;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+.detail-notfound p { color: var(--text-muted); margin: 0; }
+.detail-facts {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.95rem;
+  color: var(--text-muted);
+  line-height: 1.75;
 }
 
 .detail-specs {
@@ -131,32 +154,16 @@
   color: var(--text);
   margin: 0 0 20px;
 }
-.inquiry-form { display: flex; flex-direction: column; gap: 12px; }
-.inquiry-input, .inquiry-textarea {
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 12px 14px;
-  color: var(--text);
-  font-family: var(--font-body);
-  font-size: 0.88rem;
-  outline: none;
-  transition: border-color 0.15s;
-  width: 100%;
-  resize: vertical;
+.inquiry-card__text {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  line-height: 1.6;
+  margin: 0 0 20px;
 }
-.inquiry-input:focus, .inquiry-textarea:focus { border-color: var(--gold); }
-.inquiry-input::placeholder, .inquiry-textarea::placeholder { color: var(--text-dim); }
-.inquiry-submit { width: 100%; margin-top: 4px; }
-.inquiry-submit:disabled { opacity: 0.4; cursor: not-allowed; transform: none !important; }
-
-.inquiry-success {
-  text-align: center;
-  padding: 24px;
-  color: var(--green);
-}
-.inquiry-success span { font-size: 2.5rem; display: block; margin-bottom: 12px; }
-.inquiry-success p { font-size: 0.9rem; color: var(--text-muted); margin: 0; }
+.inquiry-submit { width: 100%; box-sizing: border-box; text-decoration: none; }
+/* The only way to ask about a listing, so it must read as a button: the landing
+   page's ink colour, not the accent, on which this light text would be 3.6:1. */
+.inquiry-card .inquiry-submit { background: var(--text); color: var(--bg, #fff); }
 
 @media (max-width: 900px) {
   .detail-layout { grid-template-columns: 1fr; }

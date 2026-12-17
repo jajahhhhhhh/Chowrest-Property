@@ -109,6 +109,14 @@
   gap: 20px;
 }
 
+.listings-notice {
+  margin: 0 0 20px;
+  padding: 12px 16px;
+  border: 1px solid rgba(212, 175, 100, 0.35);
+  border-radius: 12px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
 .listings-empty {
   text-align: center;
   padding: 80px 20px;

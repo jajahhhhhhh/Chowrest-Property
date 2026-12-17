@@ -1,8 +1,7 @@
 import { create } from 'zustand'
 import { supabase } from '@/lib/supabase'
-import { DEMO_PROPERTIES } from '@/lib/demoData'
-import { fetchPropertiesFromAirtable, createPropertyInAirtable } from '@/lib/airtable'
-import { withLocalListings, findLocalListing } from '@/lib/localListings'
+import { loadListings, findListing, featuredOf } from '@/lib/listings'
+import { amount, dealFor, isForRent, isForSale, nightlyRate } from '@/lib/listing'
 import type { Property, PropertyFilters, PropertyFormData } from '@/types'
 
 interface PropertyState {
@@ -23,10 +22,17 @@ interface PropertyState {
   getFiltered: () => Property[]
 }
 
+export const CREATE_UNAVAILABLE =
+  'Adding a listing from this dashboard is not available. Listings are added in the Chowrest PMS and appear here once published.'
+
+export const LISTINGS_INCOMPLETE =
+  'Some listings could not be loaded just now. Please try again in a minute.'
+
 const DEFAULT_FILTERS: PropertyFilters = {
   search: '',
   type: '',
   status: '',
+  stay: '',
   minPrice: '',
   maxPrice: '',
   bedrooms: '',
@@ -41,103 +47,39 @@ export const usePropertyStore = create<PropertyState>((set, get) => ({
   error: null,
   filters: DEFAULT_FILTERS,
 
+  // The site's listings are the ones published in the PMS, plus the local ones
+  // (see src/lib/listings.ts). When the PMS cannot be read, the local ones are
+  // shown alone and `error` says the list is incomplete.
   fetchProperties: async () => {
     set({ loading: true, error: null })
-    try {
-      // Primary source: Airtable, with the listings published from this repo.
-      const properties = await fetchPropertiesFromAirtable()
-      set({ properties: withLocalListings(properties) })
-    } catch {
-      // Fallback to demo data. Local listings show either way.
-      set({ properties: withLocalListings(DEMO_PROPERTIES) })
-    } finally {
-      set({ loading: false })
-    }
+    const { listings, complete } = await loadListings()
+    set({ properties: listings, loading: false, error: complete ? null : LISTINGS_INCOMPLETE })
   },
 
   fetchFeatured: async () => {
-    try {
-      // Get all properties from Airtable and mark high-value ones as featured
-      const properties = await fetchPropertiesFromAirtable()
-      // Feature properties with price > 5M or villas
-      const featured = properties
-        .filter(p => (p.price > 5000000 || p.type === 'villa') && p.status === 'for_sale')
-        .slice(0, 6)
-      set({ featured })
-    } catch {
-      set({ featured: DEMO_PROPERTIES.filter(p => p.featured) })
-    }
+    set({ loading: true })
+    const { listings } = await loadListings()
+    set({ featured: featuredOf(listings), loading: false })
   },
 
   fetchById: async (id: string) => {
-    set({ loading: true })
-
-    // A local listing resolves without waiting on Airtable, and still resolves
-    // when Airtable is unreachable.
-    const local = findLocalListing(id)
-    if (local) {
-      set({ current: local, loading: false })
-      return
-    }
-
-    try {
-      const properties = await fetchPropertiesFromAirtable()
-      const property = properties.find(p => p.id === id) ?? null
-      set({ current: property })
-    } catch {
-      const demo = DEMO_PROPERTIES.find(p => p.id === id) ?? null
-      set({ current: demo })
-    } finally {
-      set({ loading: false })
-    }
+    set({ loading: true, current: null, error: null })
+    const { listings, complete } = await loadListings()
+    const current = findListing(listings, id)
+    // Not finding a listing means it is gone only when the whole list was read.
+    set({ current, loading: false, error: current || complete ? null : LISTINGS_INCOMPLETE })
   },
 
-  fetchByAgent: async (agentId: string) => {
-    set({ loading: true })
-    try {
-      // For now, agents can only see demo properties
-      // In production, you'd query a separate agent_listings table in Airtable
-      const agentListings = DEMO_PROPERTIES.filter(p => p.agent_id === agentId)
-      set({ properties: agentListings })
-    } catch {
-      set({ properties: DEMO_PROPERTIES })
-    } finally {
-      set({ loading: false })
-    }
+  fetchByAgent: async (_agentId: string) => {
+    // Nothing records which listings belong to which agent yet (that would be a
+    // separate agent_listings table), so an agent's own list is empty.
+    set({ properties: [], loading: false })
   },
 
-  createProperty: async (formData, _agentId) => {
-    try {
-      // Transform form data to Property format
-      const property: Omit<Property, 'id' | 'created_at' | 'updated_at' | 'agent_id' | 'profiles'> = {
-        title: formData.title,
-        description: formData.description,
-        type: formData.type,
-        status: formData.status,
-        price: parseFloat(formData.price),
-        bedrooms: formData.bedrooms ? parseInt(formData.bedrooms) : null,
-        bathrooms: formData.bathrooms ? parseInt(formData.bathrooms) : null,
-        area_sqm: formData.area_sqm ? parseFloat(formData.area_sqm) : null,
-        address: formData.address,
-        city: formData.city,
-        province: formData.province,
-        country: 'Thailand',
-        lat: null,
-        lng: null,
-        featured: false,
-        images: formData.images,
-        amenities: formData.amenities,
-      }
-
-      // Create in Airtable
-      await createPropertyInAirtable(property)
-
-      // Refresh all properties
-      await get().fetchProperties()
-      return null
-    } catch (error) {
-      return error instanceof Error ? error.message : 'Failed to create property.'
-    }
+  createProperty: async (_formData, _agentId) => {
+    // Nothing is connected to save a new listing to yet. Say so rather than
+    // appear to save it.
+    return CREATE_UNAVAILABLE
   },
 
   updateProperty: async (id, data) => {
@@ -170,13 +112,22 @@ export const usePropertyStore = create<PropertyState>((set, get) => ({
 
   getFiltered: () => {
     const { properties, filters } = get()
+    const q = filters.search.toLowerCase()
     return properties.filter(p => {
-      if (filters.search && !p.title.toLowerCase().includes(filters.search.toLowerCase()) &&
-        !p.city?.toLowerCase().includes(filters.search.toLowerCase())) return false
+      if (q && ![p.title, p.city, p.address].some(t => t?.toLowerCase().includes(q))) return false
       if (filters.type && p.type !== filters.type) return false
-      if (filters.status && p.status !== filters.status) return false
-      if (filters.minPrice && p.price < parseFloat(filters.minPrice)) return false
-      if (filters.maxPrice && p.price > parseFloat(filters.maxPrice)) return false
+      // A listing can be for sale and for rent at once, so ask it rather than
+      // compare `status`, which is only its primary side.
+      if (filters.status === 'for_sale' && !isForSale(p)) return false
+      if (filters.status === 'for_rent' && !isForRent(p)) return false
+      // Holiday stays: rentals that quote a nightly rate.
+      const nightly = filters.stay === 'nightly'
+      if (nightly && !(isForRent(p) && nightlyRate(p) != null)) return false
+      // The price filters apply to the price the card shows.
+      const wanted = nightly || filters.status === 'for_rent' ? 'rent' : filters.status === 'for_sale' ? 'sale' : null
+      const shown = amount(p, dealFor(p, wanted), nightly ? 'nightly' : null)
+      if (filters.minPrice && (shown == null || shown < parseFloat(filters.minPrice))) return false
+      if (filters.maxPrice && (shown == null || shown > parseFloat(filters.maxPrice))) return false
       if (filters.bedrooms && (p.bedrooms ?? 0) < parseInt(filters.bedrooms)) return false
       if (filters.city && !p.city?.toLowerCase().includes(filters.city.toLowerCase())) return false
       return true
