@@ -39,10 +39,12 @@ export default function PropertyDetail() {
   )
 
   // A card on the Rent page links here with ?deal=rent, so a listing that is
-  // also for sale opens on the side the visitor was looking at.
-  const deal = dealFor(current, searchParams.get('deal'))
-  const price = headline(current, deal)
-  const notes = priceNotes(current, deal)
+  // also for sale opens on the side the visitor was looking at. A card on the
+  // holiday-stays view adds ?stay=nightly, and the nightly rate leads.
+  const stay = searchParams.get('stay') === 'nightly' ? 'nightly' as const : null
+  const deal = dealFor(current, searchParams.get('deal') ?? (stay ? 'rent' : null))
+  const price = headline(current, deal, stay)
+  const notes = priceNotes(current, deal, stay)
   const hero = current.images[Math.min(activeImg, current.images.length - 1)]
 
   return (

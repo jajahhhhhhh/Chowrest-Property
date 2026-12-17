@@ -9,6 +9,10 @@ import type { Property } from '@/types'
 
 export type Deal = 'sale' | 'rent'
 
+// A rental can be quoted by the month and by the night. The holiday-stays view
+// (?stay=nightly) leads with the nightly rate; everything else with the monthly.
+export type Stay = 'nightly'
+
 const positive = (n: number | null | undefined): number | null =>
   typeof n === 'number' && isFinite(n) && n > 0 ? n : null
 
@@ -40,13 +44,20 @@ export function monthlyRent(p: Property): number | null {
   return positive(p.rent_monthly_thb) ?? (p.status === 'for_rent' ? positive(p.price) : null)
 }
 
+export function nightlyRate(p: Property): number | null {
+  return positive(p.nightly_thb)
+}
+
 export function salePrice(p: Property): number | null {
   return positive(p.price)
 }
 
 /** The figure behind the headline, for the price filters. */
-export function amount(p: Property, deal: Deal): number | null {
-  if (deal === 'rent') return monthlyRent(p) ?? positive(p.nightly_thb)
+export function amount(p: Property, deal: Deal, stay?: Stay | null): number | null {
+  if (deal === 'rent') {
+    if (stay === 'nightly') return nightlyRate(p) ?? monthlyRent(p)
+    return monthlyRent(p) ?? nightlyRate(p)
+  }
   return salePrice(p)
 }
 
@@ -56,11 +67,12 @@ export function money(n: number): string {
 }
 
 /** "฿79,000/mo", "฿6,900/night", "฿21M", or null when the listing states no price. */
-export function headline(p: Property, deal: Deal): string | null {
+export function headline(p: Property, deal: Deal, stay?: Stay | null): string | null {
   if (deal === 'rent') {
     const m = monthlyRent(p)
+    const n = nightlyRate(p)
+    if (stay === 'nightly' && n != null) return `${money(n)}/night`
     if (m != null) return `${money(m)}/mo`
-    const n = positive(p.nightly_thb)
     return n != null ? `${money(n)}/night` : null
   }
   const s = salePrice(p)
@@ -68,13 +80,13 @@ export function headline(p: Property, deal: Deal): string | null {
 }
 
 /** What else the listing offers, for the line under the headline price. */
-export function priceNotes(p: Property, deal: Deal): string[] {
+export function priceNotes(p: Property, deal: Deal, stay?: Stay | null): string[] {
   const notes: string[] = []
   const m = monthlyRent(p)
-  const n = positive(p.nightly_thb)
+  const n = nightlyRate(p)
   const s = salePrice(p)
   if (deal === 'rent') {
-    if (m != null && n != null) notes.push(`or ${money(n)} per night`)
+    if (m != null && n != null) notes.push(stay === 'nightly' ? `or ${money(m)} per month` : `or ${money(n)} per night`)
     if (isForSale(p) && s != null) notes.push(`also ${dealLabel(p, 'sale').toLowerCase()} at ${money(s)}`)
   } else {
     if (s != null && positive(p.area_sqm) != null) notes.push(`~${money(Math.round(s / p.area_sqm!))} / m²`)
@@ -90,9 +102,13 @@ export function dealLabel(p: Property, deal: Deal): string {
   return p.tenure === 'leasehold' ? 'For Lease' : 'For Sale'
 }
 
-export function listingPath(p: Property, deal?: Deal): string {
+export function listingPath(p: Property, deal?: Deal, stay?: Stay | null): string {
   const path = `/listings/${encodeURIComponent(p.slug ?? p.id)}`
-  return deal && deal !== primaryDeal(p) ? `${path}?deal=${deal}` : path
+  const query = new URLSearchParams()
+  if (deal && deal !== primaryDeal(p)) query.set('deal', deal)
+  if (stay && deal === 'rent') query.set('stay', stay)
+  const qs = query.toString()
+  return qs ? `${path}?${qs}` : path
 }
 
 // --- Photos ------------------------------------------------------------------

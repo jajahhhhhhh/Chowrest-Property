@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { supabase } from '@/lib/supabase'
 import { loadListings, findListing, featuredOf } from '@/lib/listings'
-import { amount, dealFor, isForRent, isForSale } from '@/lib/listing'
+import { amount, dealFor, isForRent, isForSale, nightlyRate } from '@/lib/listing'
 import type { Property, PropertyFilters, PropertyFormData } from '@/types'
 
 interface PropertyState {
@@ -32,6 +32,7 @@ const DEFAULT_FILTERS: PropertyFilters = {
   search: '',
   type: '',
   status: '',
+  stay: '',
   minPrice: '',
   maxPrice: '',
   bedrooms: '',
@@ -119,8 +120,12 @@ export const usePropertyStore = create<PropertyState>((set, get) => ({
       // compare `status`, which is only its primary side.
       if (filters.status === 'for_sale' && !isForSale(p)) return false
       if (filters.status === 'for_rent' && !isForRent(p)) return false
+      // Holiday stays: rentals that quote a nightly rate.
+      const nightly = filters.stay === 'nightly'
+      if (nightly && !(isForRent(p) && nightlyRate(p) != null)) return false
       // The price filters apply to the price the card shows.
-      const shown = amount(p, dealFor(p, filters.status === 'for_rent' ? 'rent' : filters.status === 'for_sale' ? 'sale' : null))
+      const wanted = nightly || filters.status === 'for_rent' ? 'rent' : filters.status === 'for_sale' ? 'sale' : null
+      const shown = amount(p, dealFor(p, wanted), nightly ? 'nightly' : null)
       if (filters.minPrice && (shown == null || shown < parseFloat(filters.minPrice))) return false
       if (filters.maxPrice && (shown == null || shown > parseFloat(filters.maxPrice))) return false
       if (filters.bedrooms && (p.bedrooms ?? 0) < parseInt(filters.bedrooms)) return false
