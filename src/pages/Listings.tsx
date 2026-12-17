@@ -21,10 +21,15 @@ const STATUSES: { value: PropertyStatus | ''; label: string }[] = [
   { value: 'for_rent', label: 'For Rent' },
 ]
 
+const STAYS: { value: string; label: string }[] = [
+  { value: '', label: 'Any length' },
+  { value: 'nightly', label: 'Holiday stays (nightly)' },
+]
+
 const BEDS = ['', '1', '2', '3', '4', '5']
 
 // Filters that are read from the URL on arrival.
-const URL_FILTERS = ['search', 'type', 'status']
+const URL_FILTERS = ['search', 'type', 'status', 'stay']
 
 export default function Listings() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -38,12 +43,16 @@ export default function Listings() {
     // The site nav links here as ?status=for_rent (Rent) and ?status=for_sale (Buy).
     const wanted = searchParams.get('status') ?? ''
     const status = (STATUSES.some(s => s.value === wanted) ? wanted : '') as PropertyStatus | ''
-    if (search || type || status) setFilters({ search, type, status })
+    // The landing page's "Holiday stays" card links here with &stay=nightly.
+    const stay = searchParams.get('stay') === 'nightly' ? 'nightly' : ''
+    if (search || type || status || stay) setFilters({ search, type, status, stay })
   }, []) // eslint-disable-line
 
   const results = getFiltered()
-  // On the Rent and Buy views each card shows that side of its listing.
-  const deal = filters.status === 'for_rent' ? 'rent' : filters.status === 'for_sale' ? 'sale' : undefined
+  const stay = filters.stay === 'nightly' ? 'nightly' as const : undefined
+  // On the Rent and Buy views each card shows that side of its listing; a
+  // holiday stay is always the rent side.
+  const deal = stay || filters.status === 'for_rent' ? 'rent' : filters.status === 'for_sale' ? 'sale' : undefined
 
   const updateFilter = (key: string, value: string) => {
     setFilters({ [key]: value })
@@ -58,7 +67,7 @@ export default function Listings() {
   }
 
   const resetFilters = () => {
-    setFilters({ search: '', type: '', status: '', minPrice: '', maxPrice: '', bedrooms: '', city: '' })
+    setFilters({ search: '', type: '', status: '', stay: '', minPrice: '', maxPrice: '', bedrooms: '', city: '' })
     setSearchParams({}, { replace: true })
   }
 
@@ -99,6 +108,13 @@ export default function Listings() {
                 <label>Status</label>
                 <select className="filter-select" value={filters.status} onChange={e => updateFilter('status', e.target.value)}>
                   {STATUSES.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
+                </select>
+              </div>
+
+              <div className="filter-group">
+                <label>Stay</label>
+                <select className="filter-select" value={filters.stay} onChange={e => updateFilter('stay', e.target.value)}>
+                  {STAYS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
                 </select>
               </div>
 
@@ -173,7 +189,7 @@ export default function Listings() {
               </div>
             ) : (
               <div className="listings-grid">
-                {results.map(p => <PropertyCard key={p.id} property={p} deal={deal} />)}
+                {results.map(p => <PropertyCard key={p.id} property={p} deal={deal} stay={stay} />)}
               </div>
             )}
           </main>

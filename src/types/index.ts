@@ -73,6 +73,8 @@ export interface PropertyFilters {
   search: string
   type: string
   status: string
+  // 'nightly' = holiday stays: rentals that quote a nightly rate.
+  stay: string
   minPrice: string
   maxPrice: string
   bedrooms: string
