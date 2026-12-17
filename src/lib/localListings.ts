@@ -1,7 +1,8 @@
 import type { Property } from '@/types'
 
-// The listings this site shows. They are published from this repo: there is no
-// listings service behind the site, so adding a property means adding it here.
+// Listings published from this repo rather than from the PMS. The site shows
+// the PMS's listings (src/lib/pmsListings.ts) and adds these; they are also all
+// it has left to show if the PMS cannot be reached.
 // Each keeps a readable URL (/listings/the-sun-pool-villa).
 //
 // Images are imported rather than written as paths so that Vite hashes them and
@@ -67,6 +68,8 @@ const THE_SUN_POOL_VILLA: Property = {
   lat: null,
   lng: null,
   featured: false,
+  // The estate's own line, the one its description gives.
+  whatsapp: '66954261790',
   images: [
     pool,
     poolTerrace,
@@ -108,46 +111,10 @@ export function findLocalListing(id: string): Property | null {
   return LOCAL_LISTINGS.find(p => p.id === id) ?? null
 }
 
-// --- Static landing page -----------------------------------------------------
-//
-// index.html renders its "Recently on the market" grid from landing-listings.js,
-// whose cards have a different shape from Property. Rather than write the listing
-// out twice, project it: only the fields Property has no room for are listed
-// here.
-
-const CARD_EXTRAS: Record<string, { category: string; priceUnit: string; pageUrl: string }> = {
-  'the-sun-pool-villa': {
-    category: 'Monthly rental',
-    priceUnit: 'Per month',
-    pageUrl: `${import.meta.env.BASE_URL}listings/the-sun-pool-villa`,
-  },
-}
-
-/** The local listings in the card shape landing-listings.js hands to index.html. */
-export function localListingCards() {
-  return LOCAL_LISTINGS.map(p => {
-    const extra = CARD_EXTRAS[p.id]
-    return {
-      id: p.id,
-      slug: p.id,
-      name: p.title,
-      category: extra?.category ?? '',
-      status: 'Live',
-      price: p.price,
-      priceUnit: extra?.priceUnit ?? 'Total',
-      location: [p.city, p.province].filter(Boolean).join(', '),
-      description: p.description,
-      bedrooms: p.bedrooms ?? undefined,
-      bathrooms: p.bathrooms ?? undefined,
-      landSqm: p.area_sqm ?? undefined,
-      builtSqm: p.area_sqm ?? undefined,
-      titleType: undefined,
-      ownership: undefined,
-      features: p.amenities,
-      coverPhotoUrl: p.images[0],
-      pageUrl: extra?.pageUrl ?? '',
-      lat: p.lat ?? undefined,
-      lng: p.lng ?? undefined,
-    }
-  })
+// A local listing that is also published in the PMS, by the PMS listing's slug.
+// While the PMS has it, the PMS's copy is the one shown -- that is where its
+// price and photos are kept up to date -- and the local listing's address opens
+// it. The local copy comes back only if the PMS's is unpublished or unreachable.
+export const PMS_SLUG_OF_LOCAL: Record<string, string> = {
+  'the-sun-pool-villa': 'the-sun-pool-villa-2br-private-pool-villa-bophut',
 }

@@ -10,6 +10,7 @@ const TYPES: { value: PropertyType | ''; label: string }[] = [
   { value: 'villa', label: 'Villa' },
   { value: 'condo', label: 'Condo' },
   { value: 'house', label: 'House' },
+  { value: 'townhouse', label: 'Townhouse' },
   { value: 'land', label: 'Land' },
   { value: 'commercial', label: 'Commercial' },
 ]
@@ -27,7 +28,7 @@ const URL_FILTERS = ['search', 'type', 'status']
 
 export default function Listings() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const { fetchProperties, loading, filters, setFilters, getFiltered } = usePropertyStore()
+  const { fetchProperties, loading, error, filters, setFilters, getFiltered } = usePropertyStore()
 
   useEffect(() => {
     fetchProperties()
@@ -41,6 +42,8 @@ export default function Listings() {
   }, []) // eslint-disable-line
 
   const results = getFiltered()
+  // On the Rent and Buy views each card shows that side of its listing.
+  const deal = filters.status === 'for_rent' ? 'rent' : filters.status === 'for_sale' ? 'sale' : undefined
 
   const updateFilter = (key: string, value: string) => {
     setFilters({ [key]: value })
@@ -64,7 +67,7 @@ export default function Listings() {
       <div className="listings-hero">
         <div className="container">
           <h1 className="listings-hero__title">Property Listings</h1>
-          <p className="listings-hero__sub">{results.length} properties found</p>
+          <p className="listings-hero__sub">{loading ? 'Loading…' : `${results.length} ${results.length === 1 ? 'property' : 'properties'} found`}</p>
         </div>
       </div>
 
@@ -157,6 +160,7 @@ export default function Listings() {
 
           {/* Results grid */}
           <main className="listings-results">
+            {error && !loading && <p className="listings-notice" role="status">{error}</p>}
             {loading ? (
               <div className="listings-grid">
                 {[1,2,3,4,5,6].map(i => <div key={i} className="skeleton-card" style={{ height: 360 }} />)}
@@ -169,7 +173,7 @@ export default function Listings() {
               </div>
             ) : (
               <div className="listings-grid">
-                {results.map(p => <PropertyCard key={p.id} property={p} />)}
+                {results.map(p => <PropertyCard key={p.id} property={p} deal={deal} />)}
               </div>
             )}
           </main>
