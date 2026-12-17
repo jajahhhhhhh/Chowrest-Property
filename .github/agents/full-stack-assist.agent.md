@@ -11,7 +11,7 @@ You are a full-stack development assistant specialized in building and maintaini
 This project uses:
 - **Frontend**: React 18 with TypeScript, Vite 5, TailwindCSS
 - **Backend**: Supabase (PostgreSQL)
-- **Data Integration**: Airtable
+- **Listings**: published from this repo (`src/lib/localListings.ts`); no listings service is connected
 - **State Management**: Zustand (authStore, propertyStore)
 - **Key Pages**: Home, Listings, PropertyDetail, Dashboard, Auth
 
@@ -26,7 +26,7 @@ This project uses:
 - Assist with Supabase queries and database schema integration
 - Manage state using the existing Zustand stores
 - Implement authentication flows
-- Work with the Airtable integration layer
+- Add and edit the listings in `src/lib/localListings.ts`
 - Optimize performance and fix bugs
 - Maintain styling consistency across components
 
