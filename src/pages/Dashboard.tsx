@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { useAuthStore } from '@/store/authStore'
-import { usePropertyStore } from '@/store/propertyStore'
+import { usePropertyStore, CREATE_UNAVAILABLE } from '@/store/propertyStore'
 import { formatPrice, statusLabel, typeLabel, timeAgo } from '@/lib/utils'
 import type { PropertyFormData, PropertyType, PropertyStatus } from '@/types'
 import './Dashboard.css'
@@ -165,6 +165,7 @@ export default function Dashboard() {
               </div>
             ) : (
               <>
+                <div className="auth-error" style={{ marginBottom: 16 }}>{CREATE_UNAVAILABLE}</div>
                 <div className="form-grid">
                   <div className="form-field form-field--full">
                     <label>Title *</label>
@@ -253,7 +254,7 @@ export default function Dashboard() {
 
                 {submitError && <div className="auth-error" style={{ marginBottom: 16 }}>{submitError}</div>}
 
-                <button className="btn btn--primary" onClick={handleSubmit} disabled={submitting}>
+                <button className="btn btn--primary" onClick={handleSubmit} disabled>
                   {submitting ? 'Saving…' : 'Publish Property'}
                 </button>
               </>

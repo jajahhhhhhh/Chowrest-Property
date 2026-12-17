@@ -1,10 +1,8 @@
 import type { Property } from '@/types'
 
-// Listings published from this repo rather than from Airtable.
-//
-// These are real, live listings. A local listing shows on /listings whether or
-// not the Airtable fetch succeeds, and keeps a readable URL
-// (/listings/the-sun-pool-villa) instead of an Airtable record id.
+// The listings this site shows. They are published from this repo: there is no
+// listings service behind the site, so adding a property means adding it here.
+// Each keeps a readable URL (/listings/the-sun-pool-villa).
 //
 // Images are imported rather than written as paths so that Vite hashes them and
 // prefixes the `base` from vite.config.ts ('/Chowrest-Property/'). A bare
@@ -106,20 +104,14 @@ const THE_SUN_POOL_VILLA: Property = {
 
 export const LOCAL_LISTINGS: Property[] = [THE_SUN_POOL_VILLA]
 
-/** A local listing wins over a record with the same id from Airtable. */
-export function withLocalListings(properties: Property[]): Property[] {
-  const localIds = new Set(LOCAL_LISTINGS.map(p => p.id))
-  return [...LOCAL_LISTINGS, ...properties.filter(p => !localIds.has(p.id))]
-}
-
 export function findLocalListing(id: string): Property | null {
   return LOCAL_LISTINGS.find(p => p.id === id) ?? null
 }
 
 // --- Static landing page -----------------------------------------------------
 //
-// index.html renders its "Recently on the market" grid from airtable.js, whose
-// records have a different shape from Property. Rather than write the listing
+// index.html renders its "Recently on the market" grid from landing-listings.js,
+// whose cards have a different shape from Property. Rather than write the listing
 // out twice, project it: only the fields Property has no room for are listed
 // here.
 
@@ -131,7 +123,7 @@ const CARD_EXTRAS: Record<string, { category: string; priceUnit: string; pageUrl
   },
 }
 
-/** The local listings in the record shape airtable.js returns. */
+/** The local listings in the card shape landing-listings.js hands to index.html. */
 export function localListingCards() {
   return LOCAL_LISTINGS.map(p => {
     const extra = CARD_EXTRAS[p.id]

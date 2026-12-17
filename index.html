@@ -244,7 +244,7 @@ footer { padding: 60px 0 50px; border-top: 1px solid var(--border); }
       <a href="villas-for-sale.html" class="section-link reveal d1">View all properties →</a>
     </div>
     <div class="featured-grid" id="featured-grid">
-      <div class="featured-loading">Loading from Airtable…</div>
+      <div class="featured-loading">Loading…</div>
     </div>
   </div>
 </section>
@@ -288,7 +288,7 @@ footer { padding: 60px 0 50px; border-top: 1px solid var(--border); }
   </div>
 </footer>
 
-<script type="module" src="airtable.js"></script>
+<script type="module" src="landing-listings.js"></script>
 <script type="module">
 const io = new IntersectionObserver((entries) => {
   entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
@@ -298,13 +298,10 @@ document.querySelectorAll('.reveal').forEach(el => io.observe(el));
 (async function loadFeatured() {
   const grid = document.getElementById('featured-grid');
   try {
-    let all = await fetchProperties({
-      filterByFormula: "{Status}='Live'",
-      maxRecords: 3,
-    });
+    let all = await fetchProperties();
     all = all.slice(0, 3);
     if (!all.length) {
-      grid.innerHTML = '<div class="featured-empty">No live properties yet. Add one in Airtable to see it here.</div>';
+      grid.innerHTML = '<div class="featured-empty">No properties listed yet.</div>';
       return;
     }
     grid.innerHTML = all.map(v => `
@@ -324,7 +321,7 @@ document.querySelectorAll('.reveal').forEach(el => io.observe(el));
     });
   } catch (err) {
     console.error(err);
-    grid.innerHTML = '<div class="featured-error">Couldn\'t load from Airtable: ' + escapeHTML(err.message) + '</div>';
+    grid.innerHTML = '<div class="featured-error">Couldn\'t load the listings: ' + escapeHTML(err.message) + '</div>';
   }
 })();
 </script>

@@ -1,7 +1,6 @@
 import { create } from 'zustand'
 import { supabase } from '@/lib/supabase'
-import { fetchPropertiesFromAirtable, createPropertyInAirtable } from '@/lib/airtable'
-import { LOCAL_LISTINGS, withLocalListings, findLocalListing } from '@/lib/localListings'
+import { LOCAL_LISTINGS, findLocalListing } from '@/lib/localListings'
 import type { Property, PropertyFilters, PropertyFormData } from '@/types'
 
 interface PropertyState {
@@ -22,6 +21,9 @@ interface PropertyState {
   getFiltered: () => Property[]
 }
 
+export const CREATE_UNAVAILABLE =
+  'Adding a listing from the dashboard is not available yet: no listings service is connected.'
+
 const DEFAULT_FILTERS: PropertyFilters = {
   search: '',
   type: '',
@@ -40,57 +42,20 @@ export const usePropertyStore = create<PropertyState>((set, get) => ({
   error: null,
   filters: DEFAULT_FILTERS,
 
+  // The site's listings are the ones published from this repo
+  // (src/lib/localListings.ts). No listings service is connected, so these
+  // resolve without a request. They stay async so callers need not change when
+  // one is.
   fetchProperties: async () => {
-    set({ loading: true, error: null })
-    try {
-      // Primary source: Airtable, with the listings published from this repo.
-      const properties = await fetchPropertiesFromAirtable()
-      set({ properties: withLocalListings(properties) })
-    } catch {
-      // Airtable unreachable: show the listings this repo publishes and nothing
-      // else. Sample properties must never stand in for real ones on the site.
-      set({ properties: withLocalListings([]) })
-    } finally {
-      set({ loading: false })
-    }
+    set({ properties: LOCAL_LISTINGS, loading: false, error: null })
   },
 
   fetchFeatured: async () => {
-    try {
-      // Get all properties from Airtable and mark high-value ones as featured
-      const properties = await fetchPropertiesFromAirtable()
-      // Feature properties with price > 5M or villas
-      const featured = properties
-        .filter(p => (p.price > 5000000 || p.type === 'villa') && p.status === 'for_sale')
-        .slice(0, 6)
-      set({ featured })
-    } catch {
-      // Without Airtable there is nothing to rank, so feature the real listings
-      // this repo publishes rather than leave the section empty.
-      set({ featured: LOCAL_LISTINGS })
-    }
+    set({ featured: LOCAL_LISTINGS.slice(0, 6) })
   },
 
   fetchById: async (id: string) => {
-    set({ loading: true })
-
-    // A local listing resolves without waiting on Airtable, and still resolves
-    // when Airtable is unreachable.
-    const local = findLocalListing(id)
-    if (local) {
-      set({ current: local, loading: false })
-      return
-    }
-
-    try {
-      const properties = await fetchPropertiesFromAirtable()
-      const property = properties.find(p => p.id === id) ?? null
-      set({ current: property })
-    } catch {
-      set({ current: null })
-    } finally {
-      set({ loading: false })
-    }
+    set({ current: findLocalListing(id), loading: false })
   },
 
   fetchByAgent: async (_agentId: string) => {
@@ -99,38 +64,10 @@ export const usePropertyStore = create<PropertyState>((set, get) => ({
     set({ properties: [], loading: false })
   },
 
-  createProperty: async (formData, _agentId) => {
-    try {
-      // Transform form data to Property format
-      const property: Omit<Property, 'id' | 'created_at' | 'updated_at' | 'agent_id' | 'profiles'> = {
-        title: formData.title,
-        description: formData.description,
-        type: formData.type,
-        status: formData.status,
-        price: parseFloat(formData.price),
-        bedrooms: formData.bedrooms ? parseInt(formData.bedrooms) : null,
-        bathrooms: formData.bathrooms ? parseInt(formData.bathrooms) : null,
-        area_sqm: formData.area_sqm ? parseFloat(formData.area_sqm) : null,
-        address: formData.address,
-        city: formData.city,
-        province: formData.province,
-        country: 'Thailand',
-        lat: null,
-        lng: null,
-        featured: false,
-        images: formData.images,
-        amenities: formData.amenities,
-      }
-
-      // Create in Airtable
-      await createPropertyInAirtable(property)
-
-      // Refresh all properties
-      await get().fetchProperties()
-      return null
-    } catch (error) {
-      return error instanceof Error ? error.message : 'Failed to create property.'
-    }
+  createProperty: async (_formData, _agentId) => {
+    // Nothing is connected to save a new listing to yet. Say so rather than
+    // appear to save it.
+    return CREATE_UNAVAILABLE
   },
 
   updateProperty: async (id, data) => {
