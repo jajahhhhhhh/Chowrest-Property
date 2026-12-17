@@ -42,7 +42,6 @@ export default function Home() {
           </p>
           <div className="hero__actions">
             <Link to="/listings" className="btn btn--primary">Browse Listings</Link>
-            <Link to="/auth" className="btn btn--ghost">List Your Property</Link>
           </div>
         </div>
         <div className="hero__scroll">scroll ↓</div>
@@ -121,19 +120,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* CTA Banner */}
-      <section className="cta-banner">
-        <div className="container">
-          <div className="cta-banner__inner">
-            <div>
-              <h2>Are you an Agent?</h2>
-              <p>List your properties, manage leads, and close deals — all in one platform.</p>
-            </div>
-            <Link to="/auth?role=agent" className="btn btn--primary">Join as Agent</Link>
-          </div>
-        </div>
-      </section>
-
       {/* Footer */}
       <footer className="footer">
         <div className="container">
@@ -146,7 +132,6 @@ export default function Home() {
             </div>
             <div className="footer__links">
               <Link to="/listings">Listings</Link>
-              <Link to="/auth">Sign In</Link>
               <a href="mailto:ch_company@howtoniksen.com">Contact</a>
             </div>
           </div>
