@@ -42,7 +42,7 @@
   font-size: clamp(52px, 9vw, 110px);
   line-height: 0.95;
   letter-spacing: -0.02em;
-  color: var(--text);
+  color: #fff; /* sits on the darkened hero photo, like .hero__sub */
   margin: 0 0 28px;
 }
 .hero__title--accent { color: var(--gold); }
