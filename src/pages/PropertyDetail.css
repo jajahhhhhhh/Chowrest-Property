@@ -161,9 +161,9 @@
   margin: 0 0 20px;
 }
 .inquiry-submit { width: 100%; box-sizing: border-box; text-decoration: none; }
-/* The only way to ask about a listing, so it must read as a button. The app's
-   --gold is not defined on this page; fall back to the landing page's colours. */
-.inquiry-card .inquiry-submit { background: var(--gold, var(--text)); color: var(--bg, #fff); }
+/* The only way to ask about a listing, so it must read as a button: the landing
+   page's ink colour, not the accent, on which this light text would be 3.6:1. */
+.inquiry-card .inquiry-submit { background: var(--text); color: var(--bg, #fff); }
 
 @media (max-width: 900px) {
   .detail-layout { grid-template-columns: 1fr; }
